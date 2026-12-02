@@ -23,6 +23,25 @@ run(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json']
 await mkdir('dist/runtime', { recursive: true });
 await mkdir('dist/data', { recursive: true });
 await cp('web', 'dist', { recursive: true });
+// Pages can cache the HTML, stylesheet and entry module for different lengths
+// of time. Link each playback asset to the exact bytes used in this build.
+function assetURL(name, content) {
+  const version = createHash('sha256').update(content).digest('hex').slice(0, 16);
+  return './' + name + '?v=' + version;
+}
+const [html, css, app, speech] = await Promise.all(
+  ['index.html', 'studio.css', 'app.js', 'speech-player.js'].map((file) =>
+    readFile('web/' + file, 'utf8'),
+  ),
+);
+const entry = app.replace("'./speech-player.js'", "'" + assetURL('speech-player.js', speech) + "'");
+await writeFile('dist/app.js', entry);
+await writeFile(
+  'dist/index.html',
+  html
+    .replace('src="./app.js"', 'src="' + assetURL('app.js', entry) + '"')
+    .replace('href="./studio.css"', 'href="' + assetURL('studio.css', css) + '"'),
+);
 await cp('rust/target/wasm32-unknown-unknown/release/bila_dsp.wasm', 'dist/runtime/bila_dsp.wasm');
 for (const name of ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'])
   await cp('node_modules/onnxruntime-web/dist/' + name, 'dist/runtime/' + name);

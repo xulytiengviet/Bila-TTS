@@ -1,8 +1,25 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { createSpeechPlayer } from '../web/speech-player.js';
 
 const voice = { name: 'Giọng Việt', lang: 'vi-VN' };
+
+test('published playback loads the matching entry module, interface styles and speech controller', async () => {
+  const dist = new URL('../dist/', import.meta.url);
+  const html = await readFile(new URL('index.html', dist), 'utf8');
+  const app = await readFile(new URL('app.js', dist), 'utf8');
+  for (const [file, parent] of [
+    ['app.js', html],
+    ['studio.css', html],
+    ['speech-player.js', app],
+  ]) {
+    const bytes = await readFile(new URL(file, dist));
+    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    assert.ok(parent.includes('./' + file + '?v=' + hash), file + ' has a stale cache key');
+  }
+});
 
 function device() {
   let current;
@@ -98,4 +115,20 @@ test('handles missing boundary events, out-of-order positions and native errors'
   current().onstart();
   current().onend();
   assert.equal(last().phase, 'ended');
+});
+
+test('pause and resume also reflect devices that update the queue without utterance events', () => {
+  const { player, current, last, synth } = device();
+  synth.pause = () => {
+    synth.paused = true;
+  };
+  synth.resume = () => {
+    synth.paused = false;
+  };
+  player.read('Xin chào.', voice);
+  current().onstart();
+  player.togglePause();
+  assert.equal(last().phase, 'paused');
+  player.togglePause();
+  assert.equal(last().phase, 'playing');
 });

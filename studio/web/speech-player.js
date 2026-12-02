@@ -58,8 +58,14 @@ export function createSpeechPlayer(synth, Utterance, onChange) {
     replay,
     togglePause() {
       if (!active) return;
-      if (phase === 'playing') synth.pause();
-      else if (phase === 'paused') synth.resume();
+      const utterance = active;
+      if (phase === 'playing') {
+        synth.pause();
+        if (active === utterance && phase === 'playing' && synth.paused) publish('paused');
+      } else if (phase === 'paused') {
+        synth.resume();
+        if (active === utterance && phase === 'paused' && !synth.paused) publish('playing');
+      }
     },
     stop() {
       if (!active) return;
