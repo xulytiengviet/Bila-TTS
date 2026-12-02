@@ -1,0 +1,4 @@
+* text=auto eol=lf
+data/config.json -text whitespace=cr-at-eol
+*.npz binary
+*.wav binary

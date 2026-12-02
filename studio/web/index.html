@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#102d31" />
+    <title>Bila-TTS Studio · Phòng thử giọng</title>
+    <meta
+      name="description"
+      content="Ghi lời nói thành CVNSS4.0 và tổng hợp tiếng Việt bằng giọng mẫu trên trình duyệt."
+    />
+    <link rel="stylesheet" href="./studio.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <a class="brand" href="./" aria-label="Bila-TTS Studio"
+          ><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Bila<span
+            class="light"
+            >TTS</span
+          ></a
+        >
+        <nav aria-label="Điều hướng">
+          <a href="#text-card">Văn bản</a><a href="#voice-card">Giọng mẫu</a
+          ><a href="https://github.com/xulytiengviet/Bila-TTS">GitHub ↗</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="spec">VieNeu v3 Nano <span> / </span> 24 kHz</div>
+          <h1>Phòng thử giọng</h1>
+          <p>
+            Chuyển lời nói thành chữ CVNSS4.0. Dùng một đoạn ghi âm ngắn để nghe câu mới bằng giọng của
+            bạn.
+          </p>
+        </div>
+        <div class="monitor">
+          <div class="monitor-head">
+            <span>Sóng âm tham chiếu</span><span id="wave-time">4,01 s</span>
+          </div>
+          <canvas id="wave" aria-label="Biên độ theo thời gian của mẫu âm thanh"></canvas>
+          <div class="monitor-foot">
+            <button id="listen-ref" type="button">▷ &nbsp; Nghe mẫu</button
+            ><span id="wave-name">Mẫu gốc VieNeu</span>
+          </div>
+          <audio id="ref-player"></audio>
+        </div>
+      </section>
+      <div class="workspace">
+        <section class="panel" id="text-card">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">CVNSS4.0</div>
+              <h2>Văn bản</h2>
+            </div>
+            <button id="dictate" class="secondary" disabled>Ghi lời nói</button>
+          </div>
+          <div class="tabs" role="group" aria-label="Kiểu văn bản nhập">
+            <button id="mode-vi" aria-pressed="true">Quốc ngữ</button
+            ><button id="mode-code" aria-pressed="false">CVNSS4.0</button>
+          </div>
+          <label for="source" id="source-label">Nội dung tiếng Việt</label>
+          <textarea id="source" rows="3" maxlength="1500" spellcheck="false">
+Xin chào, tôi đang thử giọng nói tiếng Việt.</textarea
+          >
+          <p class="note" id="asr-note">Nhập văn bản hoặc bật micro để đọc chính tả.</p>
+          <div class="output-head">
+            <label for="cvss">Văn bản CVNSS4.0</label
+            ><button id="copy" class="linklike" disabled>Sao chép</button>
+          </div>
+          <output id="cvss" class="codeout" aria-live="off"></output>
+          <p id="conversion-note" class="note" role="status"></p>
+          <div id="ambiguities"></div>
+          <details>
+            <summary>Âm vị, trit và vòng 108</summary>
+            <dl class="technical">
+              <dt>Chuỗi âm vị SEA</dt>
+              <dd id="phonemes">—</dd>
+              <dt>Trạng thái vòng</dt>
+              <dd id="ring">—</dd>
+              <dt>Ba trit mỗi ký hiệu</dt>
+              <dd id="trits">—</dd>
+            </dl>
+          </details>
+        </section>
+        <section class="panel" id="voice-card">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">VieNeu Nano</div>
+              <h2>Giọng tham chiếu</h2>
+            </div>
+            <span class="spec-chip">3–30 s</span>
+          </div>
+          <p class="intro">
+            Ghi âm hoặc chọn tệp của giọng bạn được phép sử dụng. Mẫu được xử lý trong trình duyệt.
+          </p>
+          <label for="seconds">Đoạn dùng để tạo giọng</label>
+          <select id="seconds">
+            <option value="3">3 giây đầu</option>
+            <option value="5" selected>5 giây đầu</option>
+            <option value="8">8 giây đầu</option>
+            <option value="10">10 giây đầu</option>
+            <option value="30">Toàn đoạn, tối đa 30 giây</option>
+          </select>
+          <div class="capture-options">
+            <button class="secondary" id="record">Ghi âm mẫu</button
+            ><button class="secondary" id="file-button">Chọn tệp</button
+            ><input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg" hidden />
+          </div>
+          <button class="linklike" id="demo-ref">Dùng bản ghi mẫu VieNeu (4,01 s)</button>
+          <div class="voice-state">
+            <span class="dot" id="ref-dot"></span>
+            <div>
+              <strong id="ref-title">Chưa chọn giọng mẫu</strong>
+              <p id="ref-note">WAV, MP3 và các định dạng thiết bị hỗ trợ.</p>
+            </div>
+          </div>
+          <button class="primary full" id="enroll" disabled>Tạo giọng từ mẫu</button>
+          <p class="note">
+            Lần đầu tải khoảng 96 MB để trích giọng và thêm 282 MB khi tổng hợp. Thời gian tùy thiết bị.
+          </p>
+        </section>
+        <section class="panel playback">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Đầu ra âm thanh</div>
+              <h2>Nghe văn bản</h2>
+            </div>
+          </div>
+          <div class="play-grid">
+            <div>
+              <label for="voices">Giọng đọc có sẵn</label
+              ><select id="voices">
+                <option>Đang lấy danh sách giọng…</option>
+              </select>
+              <button class="secondary" id="system-play" disabled>Đọc bằng giọng trình duyệt</button>
+              <p id="os-note" class="note"></p>
+            </div>
+            <div class="clone">
+              <label>Giọng mẫu VieNeu</label
+              ><button class="primary" id="neural-play" disabled>Tổng hợp bằng giọng mẫu</button>
+              <div class="actions">
+                <button class="linklike" id="cancel" hidden>Hủy xử lý</button
+                ><button class="linklike" id="forget" hidden>Xóa giọng mẫu</button>
+              </div>
+              <p class="note" id="work-status" role="status">
+                Tạo giọng mẫu để nghe câu mới bằng giọng đó.
+              </p>
+              <div id="result" hidden>
+                <audio id="out-player" controls></audio>
+                <div class="result-meta">
+                  <span id="result-caption"></span><a id="download" download="bila-cvnss.wav">Tải WAV</a>
+                </div>
+              </div>
+              <details>
+                <summary>Nghe kết quả đã tạo từ 3 giây giọng mẫu</summary>
+                <p class="note">“Hôm nay trời đẹp.” · Homy nay troik depr.</p>
+                <audio
+                  aria-label="Câu mới đã tổng hợp bằng mẫu gốc VieNeu"
+                  controls
+                  preload="none"
+                  src="./data/example-output.wav"
+                ></audio>
+              </details>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <span>Bila-TTS · Long Ngo</span>
+      <div>
+        <a href="./NOTICE.txt">Nguồn và giấy phép</a
+        ><a href="https://github.com/pnnbao97/VieNeu-TTS">VieNeu-TTS ↗</a>
+      </div>
+    </footer>
+  </body>
+</html>

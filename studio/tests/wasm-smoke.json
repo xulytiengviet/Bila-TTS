@@ -1,0 +1,37 @@
+{
+  "backend": "onnxruntime-web/wasm",
+  "threads": 1,
+  "model": "aba295eb96a6fa6003ebe417cc1f2802a7adc1dc",
+  "source": "Hôm nay trời đẹp.",
+  "cvss": "Homy nay troik depr.",
+  "phones": "hˈom nˈaj tʃˈəː2j ɗˈɛ6p.",
+  "referenceSeconds": [
+    3,
+    3,
+    30
+  ],
+  "speakerVector": 192,
+  "styleValues": 12800,
+  "betweenReferenceCosine": 0.36205,
+  "generated": [
+    {
+      "profile": "a",
+      "samples": 25200,
+      "rms": 0.10496,
+      "sha256": "627f36f22f2b7e4a5541bbac6f5f071440fb7055597ec7001b5585e556b4c278"
+    },
+    {
+      "profile": "b",
+      "samples": 29520,
+      "rms": 0.1168,
+      "sha256": "2faa99a8ffe3d25f575d2c1c041a1380f73b6ca4002dc744a041bb168bc9b2df"
+    }
+  ],
+  "timings": {
+    "enroll_a_ms": 5089.9,
+    "enroll_b_ms": 3373.7,
+    "enroll_long_ms": 6283.1,
+    "synthesize_a_ms": 2795.7,
+    "synthesize_b_ms": 1467.7
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "repo": "pnnbao-ump/VieNeu-TTS-v3-Nano",
+  "revision": "aba295eb96a6fa6003ebe417cc1f2802a7adc1dc",
+  "files": {
+    "codec_decoder.onnx": {
+      "bytes": 99319941,
+      "sha256": "b0ab15e7828a39d53679e25b1ba4ba415a61311307202a6323130b9e1cc3029d"
+    },
+    "codec_encoder.onnx": {
+      "bytes": 56419417,
+      "sha256": "195418031f190bf1c72dbfbed8490574754b346769180209a423a96c45caab98"
+    },
+    "duration_predictor.onnx": {
+      "bytes": 727809,
+      "sha256": "20fd7fa60006d0a48ee82e0451b3f920d2052588c083c756cce669f3947c0a68"
+    },
+    "reference_encoder.onnx": {
+      "bytes": 10778145,
+      "sha256": "6746906bfe857969a2b1b6e9091f1d4a19d9f04af4e187844021272dad4dcd3a"
+    },
+    "speaker_encoder.onnx": {
+      "bytes": 28303423,
+      "sha256": "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73"
+    },
+    "text_encoder.onnx": {
+      "bytes": 26519943,
+      "sha256": "204f02cccae1f16ccb2d3840f05721a37fe250b82cbd456337a0ccb49615e4bf"
+    },
+    "vector_estimator.onnx": {
+      "bytes": 155132418,
+      "sha256": "c6c1d4398ca35d3ad1bd3f0459413d1b975d09e7f2f3a2b4493a7b92bbf6ce93"
+    }
+  }
+}
