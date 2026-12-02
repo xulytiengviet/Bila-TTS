@@ -210,9 +210,17 @@ function loadOracle() {
   };
   document.head.append(s);
 }
+function interruptDictation() {
+  if (!recognizer) return;
+  const old = recognizer;
+  recognizer = null;
+  old.abort();
+  set('dictate', 'Ghi lời nói');
+  set('asr-note', 'Đã dừng đọc chính tả.');
+}
 function switchMode(next) {
   if (mode === next || !lex) return;
-  recognizer?.stop();
+  interruptDictation();
   const value = next === 'code' ? modelText : plan.decoded;
   mode = next;
   $('source').value = value;
@@ -225,7 +233,7 @@ function switchMode(next) {
 $('mode-vi').onclick = () => switchMode('vi');
 $('mode-code').onclick = () => switchMode('code');
 $('source').oninput = () => {
-  if (recognizer) recognizer.abort();
+  interruptDictation();
   refresh();
 };
 $('copy').onclick = async () => {
@@ -278,11 +286,13 @@ $('dictate').onclick = () => {
     set('asr-note', interim.length ? 'Đang nghe · ' + interim.join(' ') : 'Đã ghi nhận lời nói.');
   };
   rec.onerror = (e) => {
+    if (recognizer !== rec) return;
     error = true;
     set('asr-note', 'Nhận dạng giọng nói · ' + e.error + '. Có thể nhập văn bản.');
   };
   rec.onend = () => {
-    if (recognizer === rec) recognizer = null;
+    if (recognizer !== rec) return;
+    recognizer = null;
     set('dictate', 'Ghi lời nói');
     if (!error) set('asr-note', 'Đã dừng đọc chính tả.');
     controls();

@@ -2,7 +2,7 @@
 
 Phòng thử giọng tiếng Việt chạy trên trình duyệt bằng Rust/WASM, Go, JavaScript và TypeScript. Bản Bila tra âm vị SEA-G2P trực tiếp từ CVNSS4.0, truyền văn bản qua Base27 và vòng 108, rồi tổng hợp bằng trọng số VieNeu v3 Nano đã huấn luyện. Có thể dùng giọng hệ thống, 11 giọng VieNeu có sẵn hoặc bản ghi tham chiếu 3–30 giây.
 
-[Hướng dẫn và mã nguồn Studio](studio/) · [Nghe WAV tạo từ 3 giây mẫu](studio/data/example-output.wav) · [Kết quả chạy với trọng số thật](studio/tests/wasm-smoke.json)
+[Mở demo trên trình duyệt](https://xulytiengviet.github.io/Bila-TTS/) · [Hướng dẫn và mã nguồn Studio](studio/) · [Nghe WAV tạo từ 3 giây mẫu](studio/data/example-output.wav) · [Kết quả chạy với trọng số thật](studio/tests/wasm-smoke.json)
 
 ## Tài liệu dự án VieNeu-TTS gốc
 

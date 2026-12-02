@@ -73,3 +73,34 @@ test('reject short or silent reference and keep a valid PCM WAV header', async (
   assert.equal(wav.getInt16(44, true), -32768);
   assert.equal(wav.getInt16(48, true), 32767);
 });
+test('microphone worklet stops on an exact sample boundary and supports manual stop', async () => {
+  const { runInNewContext } = await import('node:vm');
+  let Capture;
+  class Processor {
+    constructor() {
+      this.sent = [];
+      this.port = { postMessage: (m) => this.sent.push(m) };
+    }
+  }
+  const source = fs.readFileSync(new URL('../web/capture.js', import.meta.url), 'utf8');
+  runInNewContext(source, {
+    AudioWorkletProcessor: Processor,
+    sampleRate: 44100,
+    registerProcessor: (_, c) => {
+      Capture = c;
+    },
+  });
+  for (const seconds of [3, 30]) {
+    const node = new Capture({ processorOptions: { seconds } });
+    const input = new Float32Array(128).fill(0.125);
+    while (node.process([[input]])) {}
+    assert.equal(node.sent.at(-1).pcm.length, seconds * 44100);
+    assert.equal(node.sent.at(-1).pcm.at(-1), 0.125);
+    node.port.onmessage();
+    assert.equal(node.sent.filter((x) => x.pcm).length, 1);
+  }
+  const manual = new Capture({ processorOptions: { seconds: 30 } });
+  manual.process([[new Float32Array(128)]]);
+  manual.port.onmessage();
+  assert.equal(manual.sent.at(-1).pcm.length, 128);
+});

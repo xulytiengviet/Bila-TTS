@@ -2,6 +2,8 @@
 
 Studio chạy mô hình VieNeu v3 Nano đã huấn luyện ngay trong trình duyệt. Người dùng có thể đọc chính tả, sửa văn bản CVNSS4.0, chọn cách đọc của mã đa nghĩa và nghe một câu mới bằng giọng tham chiếu hoặc giọng có sẵn.
 
+[Mở Bila-TTS Studio trên GitHub Pages](https://xulytiengviet.github.io/Bila-TTS/)
+
 ## Dùng thử
 
 1. **Nói ra chữ.** Chọn **Ghi lời nói**, cấp quyền micro và nói tiếng Việt. Văn bản nhận dạng được mã hóa bằng bộ quy tắc CVNSS4.0. Bấm **Sao chép** để lấy kết quả. Nhãn hỗ trợ trên trang phản ánh khả năng của trình duyệt.
@@ -61,7 +63,10 @@ Lệnh cuối dùng FFmpeg để đọc bản ghi thử nghiệm có sẵn trong
 | --- | --- |
 | Chọn 3 giây đầu của bản ghi VieNeu, tạo hồ sơ | 7,63 giây |
 | Tổng hợp câu mới **Homy nay troik depr.** | 11,96 giây, xuất WAV 24 kHz dài 1,07 giây |
+| Nhập trực tiếp CVNSS4.0, chọn giọng VieNeu Minh Quân | Xuất WAV 24 kHz dài 1,48 giây |
 | Đọc chính tả và giọng hệ điều hành | Cần thử với micro và giọng cài đặt trên thiết bị thực |
+
+Trên hai bản ghi A và B, cùng câu và cùng seed, bộ mã hóa người nói VieNeu đo cosine sau khi tổng hợp. Giọng A đạt 0,6259 với mẫu A và 0,2985 với mẫu B. Giọng B đạt 0,7239 với mẫu B và 0,3849 với mẫu A. Phép thử dùng chính bộ mã hóa của mô hình và hai đoạn âm thanh ngắn.
 
 Giá trị trên giao diện bao gồm khởi tạo và tải tài nguyên của phiên thử. Cần đánh giá nghe mù đa người nói để định lượng độ giống giọng.
 

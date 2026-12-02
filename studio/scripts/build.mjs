@@ -88,3 +88,13 @@ for (const [name, v] of Object.entries(presets.presets)) {
   roster.push({ name, file, default: name === presets.default_voice });
 }
 await writeFile('dist/data/voices.json', JSON.stringify(roster));
+const revision =
+  process.env.GITHUB_SHA || spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout?.trim();
+if (/^[0-9a-f]{40}$/.test(revision || '')) {
+  const model = JSON.parse(await readFile('data/model.json', 'utf8'));
+  await writeFile(
+    'dist/build.json',
+    JSON.stringify({ source: revision, model: model.revision, converter: '5.0.0-audit-safe' }, null, 2) +
+      '\n',
+  );
+}

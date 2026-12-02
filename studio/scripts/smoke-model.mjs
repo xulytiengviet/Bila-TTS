@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import * as ort from 'onnxruntime-web/wasm';
-import { Nano } from '../dist/lib/nano.js';
+import { Nano, extractFbank } from '../dist/lib/nano.js';
 import { lexicon, encodeText, inspectText, ringEncode, ringDecode } from '../web/language.js';
 import { wavBlob } from '../web/audio.js';
 const [models, output] = process.argv.slice(2);
@@ -112,7 +112,28 @@ for (const key of ['a', 'b']) {
   assert.ok(rms > 0.0002);
   const wave = Buffer.from(await wavBlob(pcm, 24000).arrayBuffer());
   const sha256 = createHash('sha256').update(wave).digest('hex');
-  generated.push({ profile: key, samples: pcm.length, rms: +rms.toFixed(5), sha256 });
+  const resampled = spawnSync(
+    'ffmpeg',
+    ['-v', 'error', '-i', 'pipe:0', '-ar', '16000', '-ac', '1', '-f', 'f32le', 'pipe:1'],
+    { input: wave },
+  );
+  if (resampled.status !== 0) throw Error(String(resampled.stderr));
+  const raw = resampled.stdout;
+  const input = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+  const features = extractFbank(dsp, input);
+  const speaker = sessions.get('speaker_encoder');
+  const outputs = await speaker.run({
+    [speaker.inputNames[0]]: new ort.Tensor('float32', features, [1, features.length / 80, 80]),
+  });
+  const embedding = outputs[speaker.outputNames[0]].data;
+  const referenceCosine = Object.fromEntries(
+    ['a', 'b'].map((id) => [id, +cosine(embedding, records[id].speaker).toFixed(4)]),
+  );
+  assert.ok(
+    referenceCosine[key] > referenceCosine[key === 'a' ? 'b' : 'a'],
+    'conditioned voice should be closer to its own reference on this fixture',
+  );
+  generated.push({ profile: key, samples: pcm.length, rms: +rms.toFixed(5), sha256, referenceCosine });
   if (output) {
     await mkdir(output, { recursive: true });
     await writeFile(path.join(output, 'clone-' + key + '.wav'), wave);
