@@ -408,16 +408,62 @@ summary {
 }
 .play-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 38px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas: 'voices clone' 'output clone';
+  gap: 12px 38px;
+}
+.voice-picker {
+  grid-area: voices;
 }
 .play-grid select {
   display: block;
   margin-bottom: 10px;
 }
 .clone {
+  grid-area: clone;
   border-left: 1px solid var(--edge);
   padding-left: 28px;
+}
+.output-player {
+  grid-area: output;
+  align-self: start;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--teal);
+  border-radius: 8px;
+  background: #f4f8f6;
+}
+.output-player h3 {
+  margin: 0 0 5px;
+  font-size: 1rem;
+}
+#playback-voice {
+  display: block;
+  color: var(--teal);
+  overflow-wrap: anywhere;
+}
+#playback-status {
+  margin: 5px 0;
+}
+#playback-text {
+  max-height: 6em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+#speech-progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--teal);
+}
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
 }
 .actions {
   justify-content: flex-start;
@@ -487,6 +533,9 @@ footer a {
   .play-grid {
     grid-template-columns: 1fr;
     gap: 14px;
+  }
+  .play-grid {
+    grid-template-areas: 'voices' 'output' 'clone';
   }
   .panel {
     padding: 21px;
