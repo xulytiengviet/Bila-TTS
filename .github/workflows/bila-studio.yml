@@ -1,9 +1,9 @@
 name: Bila Studio
 on:
   push:
-    paths: ['studio/**', '.github/workflows/bila-studio.yml']
+    paths: ['studio/**', '.github/workflows/bila-studio.yml', 'examples/audio_ref/example_4.wav', 'src/vieneu/assets/voices_v3_nano.json']
   pull_request:
-    paths: ['studio/**', '.github/workflows/bila-studio.yml']
+    paths: ['studio/**', '.github/workflows/bila-studio.yml', 'examples/audio_ref/example_4.wav', 'src/vieneu/assets/voices_v3_nano.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,3 +32,49 @@ jobs:
         with:
           name: bila-tts-studio
           path: studio/dist/
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: bila-studio-pages
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bila-tts-studio
+          path: ${{ runner.temp }}/bila-site
+      - name: Publish the tested distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          repo_git=$(git rev-parse --absolute-git-dir)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]; then exit 0; fi
+          ref=refs/heads/gh-pages
+          parent=$GITHUB_SHA
+          if git ls-remote --exit-code origin "$ref" >/dev/null; then
+            git fetch --no-tags origin "$ref"
+            parent=$(git rev-parse FETCH_HEAD)
+          fi
+          cd "$RUNNER_TEMP/bila-site"
+          test -s index.html && test -s runtime/ort-wasm-simd-threaded.wasm
+          touch .nojekyll
+          export GIT_DIR="$repo_git" GIT_WORK_TREE="$PWD" GIT_INDEX_FILE="$RUNNER_TEMP/bila-pages-index"
+          git read-tree --empty
+          git add -f -A .
+          tree=$(git write-tree)
+          if [ "$tree" != "$(git rev-parse "$parent^{tree}")" ]; then
+            commit=$(git commit-tree "$tree" -p "$parent" -m "Publish Bila Studio from $GITHUB_SHA")
+            git push origin "$commit:$ref"
+          fi
+          # Branch updates from GITHUB_TOKEN do not automatically trigger a Pages build.
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.build_type' 2>/dev/null || true)" = legacy ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+          fi
