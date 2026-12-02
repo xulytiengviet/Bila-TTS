@@ -415,6 +415,25 @@ summary {
 .voice-picker {
   grid-area: voices;
 }
+.voice-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.voice-heading label {
+  margin-bottom: 5px;
+}
+#preview-voice,
+.chrome-voices a {
+  margin-inline-start: 8px;
+}
+.chrome-voices a {
+  display: inline-block;
+  font-size: 0.85rem;
+  margin-block: 6px;
+}
 .play-grid select {
   display: block;
   margin-bottom: 10px;

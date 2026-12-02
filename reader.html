@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Bản đọc tiếng Việt · Bila-TTS</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: 'Segoe UI', Arial, sans-serif;
+      }
+      body {
+        max-width: 43rem;
+        margin: auto;
+        padding: 1.5rem;
+      }
+      nav {
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #889895;
+        font-size: 0.95rem;
+        line-height: 1.5;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin-top: 2rem;
+      }
+      article p {
+        font-size: 1.3rem;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Chế độ đọc Chrome">
+      <a href="./#playback">Bila-TTS Studio</a>
+      <p>
+        Trong Chrome trên máy tính, nhấp chuột phải vào đoạn văn và chọn
+        <strong>Mở trong chế độ đọc</strong>. Chọn giọng tiếng Việt trong
+        <strong>Cài đặt → Chọn giọng nói</strong> rồi nhấn <strong>Phát</strong>.
+      </p>
+    </nav>
+    <main>
+      <article lang="vi" aria-labelledby="title">
+        <h1 id="title">Bản đọc tiếng Việt</h1>
+        <div id="passage"><p>Mở bản đọc từ mục Giọng đọc có sẵn của Bila-TTS để xem văn bản.</p></div>
+      </article>
+    </main>
+    <script type="module">
+      let text;
+      try {
+        text = sessionStorage.getItem('bila.reader.vi');
+      } catch {}
+      if (text) {
+        const paragraphs = text
+          .split(/\r?\n/)
+          .filter((line) => line.trim())
+          .map((line) => {
+            const paragraph = document.createElement('p');
+            paragraph.textContent = line;
+            return paragraph;
+          });
+        document.getElementById('passage').replaceChildren(...paragraphs);
+      }
+    </script>
+  </body>
+</html>
