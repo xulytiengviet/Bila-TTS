@@ -1,6 +1,7 @@
 import { encodeText, inspectText, lexicon, ringEncode, trits } from './language.js';
 import { decodeFile, prepareReference, startCapture, wavBlob } from './audio.js';
 import { response } from './assets.js';
+import { createSpeechPlayer } from './speech-player.js';
 const $ = (id) => document.getElementById(id);
 const set = (id, text) => {
   $(id).textContent = text;
@@ -24,8 +25,9 @@ let worker,
   outputURL;
 let inputRevision = 0,
   jobStart = 0,
-  jobText = '',
   usedSeconds = 0;
+let outputKind = 'idle',
+  speechJob = null;
 let peakList = [],
   oracle,
   oraclePending = false,
@@ -33,6 +35,66 @@ let peakList = [],
 const format = (s) => s.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' s';
 const presetSelected = () => $('voices').value.startsWith('nano:');
 const status = (text) => set('work-status', text);
+const outputPlayer = $('out-player');
+function playbackStatus(message) {
+  if ($('playback-status').textContent !== message) set('playback-status', message);
+}
+function showOutput(kind, name, text) {
+  outputKind = kind;
+  set('playback-voice', name);
+  set('playback-text', text);
+  $('playback-voice').hidden = !name;
+  $('playback-text').hidden = !text;
+  $('system-controls').hidden = kind !== 'system';
+}
+const speech = createSpeechPlayer(window.speechSynthesis, window.SpeechSynthesisUtterance, (state) => {
+  if (outputKind !== 'system') return;
+  const { phase, position, length, error } = state;
+  const messages = {
+    loading: 'Đang mở giọng đọc…',
+    playing: 'Đang phát qua loa.',
+    paused: 'Đã tạm dừng.',
+    stopped: 'Đã dừng.',
+    ended: 'Đã đọc xong.',
+    error:
+      'Thiết bị chưa phát được giọng này' +
+      (error ? ' (' + error + ')' : '') +
+      '. Có thể chọn một giọng VieNeu để nghe.',
+  };
+  playbackStatus(messages[phase]);
+  const progress = $('speech-progress');
+  progress.hidden = position === null;
+  progress.max = length;
+  progress.value = position ?? 0;
+  set('speech-pause', phase === 'paused' ? 'Tiếp tục' : 'Tạm dừng');
+  $('speech-pause').disabled = phase !== 'playing' && phase !== 'paused';
+  $('speech-stop').disabled = !['loading', 'playing', 'paused'].includes(phase);
+});
+function pauseMedia(except) {
+  for (const audio of document.querySelectorAll('audio')) {
+    if (audio !== except && !audio.paused) audio.pause();
+  }
+}
+function stopPlayback() {
+  speech.stop();
+  pauseMedia();
+}
+document.addEventListener(
+  'play',
+  ({ target }) => {
+    if (!(target instanceof HTMLAudioElement) || target.paused) return;
+    speech.stop();
+    pauseMedia(target);
+    if (speechJob && target !== outputPlayer) speechJob.autoplay = false;
+  },
+  true,
+);
+$('speech-pause').onclick = () => speech.togglePause();
+$('speech-stop').onclick = () => speech.stop();
+$('speech-replay').onclick = () => {
+  pauseMedia();
+  speech.replay();
+};
 function controls() {
   const hasInput = !!modelText.trim(),
     capturing = !!recording || choosing;
@@ -42,7 +104,7 @@ function controls() {
     !plan.missing.length &&
     !plan.unhandled.length &&
     !encodedUnknown.length;
-  $('neural-play').disabled = !neuralOK || !profile || busy || capturing;
+  $('neural-play').disabled = !neuralOK || !profile || busy || capturing || !!recognizer;
   $('enroll').disabled = !reference || busy || capturing || !!recognizer;
   $('record').disabled = busy || choosing || !!recognizer;
   $('seconds').disabled = busy || capturing;
@@ -53,7 +115,9 @@ function controls() {
   $('dictate').disabled =
     !lex || !(window.SpeechRecognition || window.webkitSpeechRecognition) || busy || capturing;
   $('forget').hidden = !reference || busy || capturing;
-  $('cancel').hidden = !busy;
+  $('speech-replay').disabled = busy || capturing || !!recognizer;
+  $('cancel').hidden = !busy || !!speechJob;
+  $('cancel-output').hidden = !speechJob;
 }
 function draw() {
   const canvas = $('wave'),
@@ -263,9 +327,7 @@ $('dictate').onclick = () => {
     return;
   }
   switchMode('vi');
-  window.speechSynthesis?.cancel();
-  $('ref-player').pause();
-  $('out-player').pause();
+  stopPlayback();
   const rec = new Recognition();
   rec.lang = 'vi-VN';
   rec.continuous = true;
@@ -350,59 +412,87 @@ function explainVoice() {
   );
 }
 $('voices').onchange = () => {
-  window.speechSynthesis?.cancel();
+  speech.stop();
   explainVoice();
   controls();
 };
 if (window.speechSynthesis) window.speechSynthesis.addEventListener('voiceschanged', updateVoices);
 updateVoices();
-let utterance;
 $('system-play').onclick = () => {
   if (presetSelected()) {
     runSynthesis($('voices').value.slice(5));
     return;
   }
-  const synth = window.speechSynthesis;
-  if (synth.speaking) {
-    synth.cancel();
-    set('system-play', 'Đọc bằng giọng trình duyệt');
-    return;
-  }
   refresh(false);
   const text = mode === 'vi' && encodedUnknown.length ? $('source').value : plan.decoded;
-  utterance = new SpeechSynthesisUtterance(text);
-  utterance.voice = voices.find((v) => 'os:' + v.voiceURI === $('voices').value);
-  utterance.lang = utterance.voice?.lang || 'vi-VN';
-  utterance.onend = () => set('system-play', 'Đọc bằng giọng trình duyệt');
-  utterance.onerror = (e) => {
-    set('system-play', 'Đọc bằng giọng trình duyệt');
-    set('os-note', 'Giọng hệ thống · ' + e.error);
-  };
-  $('out-player').pause();
-  $('ref-player').pause();
-  synth.speak(utterance);
-  set('system-play', 'Dừng đọc');
+  const voice = voices.find((v) => 'os:' + v.voiceURI === $('voices').value);
+  if (!voice || !text.trim()) return;
+  stopPlayback();
+  clearWav();
+  showOutput('system', voice.name + ' · ' + voice.lang, text);
+  speech.read(text, voice);
 };
 function dropWorker() {
   worker?.terminate();
   worker = null;
   profile = false;
   busy = false;
+  speechJob = null;
 }
-function clearOutput() {
-  const player = $('out-player');
-  player.pause();
-  player.removeAttribute('src');
-  player.load();
-  if (outputURL) URL.revokeObjectURL(outputURL);
+function clearWav() {
+  if (!outputURL) return;
+  outputPlayer.pause();
+  outputPlayer.removeAttribute('src');
+  outputPlayer.load();
+  URL.revokeObjectURL(outputURL);
   outputURL = null;
+  $('download').removeAttribute('href');
   $('result').hidden = true;
+}
+function clearReferenceOutput() {
+  if (outputKind !== 'clone') return;
+  clearWav();
+  showOutput('idle', '', '');
+  playbackStatus('Chọn giọng rồi nhấn Đọc để nghe.');
+}
+outputPlayer.onplaying = () => {
+  if (outputURL && !outputPlayer.paused) playbackStatus('Đang phát qua loa.');
+};
+outputPlayer.onpause = () => {
+  if (outputURL && outputPlayer.paused && !outputPlayer.ended) playbackStatus('Đã tạm dừng.');
+};
+outputPlayer.onended = () => {
+  if (outputURL && outputPlayer.ended) playbackStatus('Đã phát xong. Nhấn Phát để nghe lại.');
+};
+outputPlayer.onerror = () => {
+  if (outputURL && outputPlayer.error)
+    playbackStatus('Trình duyệt gặp lỗi phát âm thanh. Bạn có thể tải WAV để nghe.');
+};
+function playWav(pcm, job) {
+  outputURL = URL.createObjectURL(wavBlob(pcm, 24000));
+  const url = outputURL;
+  outputPlayer.src = url;
+  outputPlayer.setAttribute('aria-label', 'Âm thanh của ' + job.voice);
+  $('download').href = url;
+  set('result-caption', 'WAV · 24 kHz · ' + format(pcm.length / 24000));
+  $('result').hidden = false;
+  playbackStatus('Âm thanh đã sẵn sàng. Nhấn Phát để nghe.');
+  if (job.autoplay) {
+    outputPlayer.play().catch((e) => {
+      if (outputURL !== url || e.name === 'AbortError') return;
+      playbackStatus(
+        e.name === 'NotAllowedError'
+          ? 'Trình duyệt yêu cầu nhấn Phát trên thanh âm thanh để nghe.'
+          : 'Trình duyệt gặp lỗi phát âm thanh. Bạn có thể tải WAV để nghe.',
+      );
+    });
+  }
 }
 function selectRef(obj, name) {
   if (obj.pcm.length < 3 * obj.rate)
     throw Error('Tệp chỉ dài ' + format(obj.pcm.length / obj.rate) + '. Cần ít nhất 3 giây.');
   dropWorker();
-  clearOutput();
+  clearReferenceOutput();
   reference = obj;
   if (previewURL) URL.revokeObjectURL(previewURL);
   previewURL = URL.createObjectURL(wavBlob(obj.pcm, obj.rate));
@@ -450,7 +540,7 @@ $('demo-ref').onclick = () =>
 $('seconds').onchange = () => {
   if (!reference) return;
   dropWorker();
-  clearOutput();
+  clearReferenceOutput();
   set(
     'ref-note',
     'Sẽ dùng ' +
@@ -467,9 +557,7 @@ $('record').onclick = async () => {
   }
   choosing = true;
   controls();
-  $('ref-player').pause();
-  $('out-player').pause();
-  window.speechSynthesis?.cancel();
+  stopPlayback();
   try {
     set('ref-note', 'Đang mở micro…');
     recording = await startCapture(
@@ -503,10 +591,12 @@ $('record').onclick = async () => {
 };
 function getWorker() {
   if (worker) return worker;
-  worker = new Worker(new URL('worker.js', import.meta.url), { type: 'module' });
-  worker.onmessage = ({ data }) => {
+  const current = new Worker(new URL('worker.js', import.meta.url), { type: 'module' });
+  worker = current;
+  current.onmessage = ({ data }) => {
+    if (current !== worker) return;
     if (data.kind === 'progress') {
-      status(data.message);
+      (speechJob ? playbackStatus : status)(data.message);
       return;
     }
     busy = false;
@@ -518,25 +608,21 @@ function getWorker() {
           format((performance.now() - jobStart) / 1000) +
           '. Có thể tổng hợp câu mới.',
       );
-    } else if (data.kind === 'audio') {
-      clearOutput();
-      outputURL = URL.createObjectURL(wavBlob(data.pcm, 24000));
-      $('out-player').src = outputURL;
-      $('download').href = outputURL;
-      $('result').hidden = false;
-      set(
-        'result-caption',
-        '24 kHz · ' + format(data.pcm.length / 24000) + ' · ' + jobText.slice(0, 52),
-      );
-      status('Đã tổng hợp trong ' + format((performance.now() - jobStart) / 1000) + '.');
+    } else if (data.kind === 'audio' && speechJob) {
+      playWav(data.pcm, speechJob);
+      speechJob = null;
     } else if (data.kind === 'error') {
-      status(data.message);
+      (speechJob ? playbackStatus : status)(data.message);
+      speechJob = null;
     }
     controls();
   };
-  worker.onerror = (e) => {
+  current.onerror = (e) => {
+    if (current !== worker) return;
+    (speechJob ? playbackStatus : status)(
+      'Không khởi động được bộ tổng hợp · ' + (e.message || 'hãy tải lại trang.'),
+    );
     dropWorker();
-    status('Không khởi động được bộ tổng hợp · ' + (e.message || 'hãy tải lại trang.'));
     controls();
   };
   return worker;
@@ -564,35 +650,40 @@ $('enroll').onclick = async () => {
 function runSynthesis(preset) {
   refresh(false);
   if ((preset ? $('system-play') : $('neural-play')).disabled) return;
-  window.speechSynthesis?.cancel();
-  $('out-player').pause();
-  $('ref-player').pause();
+  stopPlayback();
+  clearWav();
+  const voice = preset
+    ? presets.find((v) => v.file === preset).name + ' · VieNeu'
+    : 'Giọng mẫu · ' + $('ref-title').textContent;
+  speechJob = { voice, autoplay: true };
+  showOutput(preset ? 'preset' : 'clone', voice, modelText);
   const states = ringEncode(modelText);
   busy = true;
-  jobStart = performance.now();
-  jobText = modelText;
-  status('Đang chuẩn bị âm vị…');
+  playbackStatus('Đang chuẩn bị âm vị…');
   controls();
   try {
     getWorker().postMessage({ kind: 'speak', local, states, variants, preset }, [states.buffer]);
   } catch (e) {
     dropWorker();
-    status(e.message);
+    playbackStatus(e.message);
     controls();
   }
 }
 $('neural-play').onclick = () => runSynthesis(null);
-$('cancel').onclick = () => {
+$('cancel').onclick = $('cancel-output').onclick = () => {
   inputRevision++;
+  if (speechJob) playbackStatus('Đã hủy tổng hợp.');
   dropWorker();
-  status('Đã hủy. Có thể tạo lại giọng từ bản ghi.');
+  status(
+    reference ? 'Có thể tạo lại giọng từ bản ghi.' : 'Tạo giọng mẫu để nghe câu mới bằng giọng đó.',
+  );
   controls();
 };
 $('forget').onclick = () => {
   inputRevision++;
   dropWorker();
   reference = null;
-  clearOutput();
+  clearReferenceOutput();
   $('ref-player').src = exampleURL;
   if (previewURL) URL.revokeObjectURL(previewURL);
   previewURL = null;
@@ -610,7 +701,7 @@ window.addEventListener('pagehide', () => {
   recognizer?.abort();
   recording?.close();
   worker?.terminate();
-  window.speechSynthesis?.cancel();
+  stopPlayback();
 });
 try {
   const [table, roster] = await Promise.all([

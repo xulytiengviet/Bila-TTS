@@ -123,7 +123,7 @@ Xin chào, tôi đang thử giọng nói tiếng Việt.</textarea
             Lần đầu tải khoảng 96 MB để trích giọng và thêm 282 MB khi tổng hợp. Thời gian tùy thiết bị.
           </p>
         </section>
-        <section class="panel playback">
+        <section class="panel playback" id="playback">
           <div class="panel-head">
             <div>
               <div class="kicker">Đầu ra âm thanh</div>
@@ -131,17 +131,42 @@ Xin chào, tôi đang thử giọng nói tiếng Việt.</textarea
             </div>
           </div>
           <div class="play-grid">
-            <div>
+            <div class="voice-picker">
               <label for="voices">Giọng đọc có sẵn</label
               ><select id="voices">
                 <option>Đang lấy danh sách giọng…</option>
               </select>
-              <button class="secondary" id="system-play" disabled>Đọc bằng giọng trình duyệt</button>
+              <button class="secondary" id="system-play" aria-controls="playback-output" disabled>
+                Đọc bằng giọng trình duyệt
+              </button>
               <p id="os-note" class="note"></p>
             </div>
+            <section class="output-player" id="playback-output" aria-labelledby="player-title">
+              <h3 id="player-title">Trình phát giọng đọc</h3>
+              <strong id="playback-voice" hidden></strong>
+              <p id="playback-status" role="status" class="note">Chọn giọng rồi nhấn Đọc để nghe.</p>
+              <p id="playback-text" hidden></p>
+              <div id="system-controls" hidden>
+                <progress id="speech-progress" aria-label="Tiến độ đọc theo văn bản" hidden></progress>
+                <div class="transport">
+                  <button class="secondary" id="speech-pause" type="button" disabled>Tạm dừng</button>
+                  <button class="secondary" id="speech-stop" type="button" disabled>Dừng</button>
+                  <button class="secondary" id="speech-replay" type="button">Nghe lại</button>
+                </div>
+              </div>
+              <button class="linklike" id="cancel-output" hidden>Hủy tổng hợp</button>
+              <div id="result" hidden>
+                <audio id="out-player" aria-label="Âm thanh vừa tổng hợp" controls></audio>
+                <div class="result-meta">
+                  <span id="result-caption"></span><a id="download" download="bila-cvnss.wav">Tải WAV</a>
+                </div>
+              </div>
+            </section>
             <div class="clone">
               <label>Giọng mẫu VieNeu</label
-              ><button class="primary" id="neural-play" disabled>Tổng hợp bằng giọng mẫu</button>
+              ><button class="primary" id="neural-play" aria-controls="playback-output" disabled>
+                Tổng hợp bằng giọng mẫu
+              </button>
               <div class="actions">
                 <button class="linklike" id="cancel" hidden>Hủy xử lý</button
                 ><button class="linklike" id="forget" hidden>Xóa giọng mẫu</button>
@@ -149,12 +174,6 @@ Xin chào, tôi đang thử giọng nói tiếng Việt.</textarea
               <p class="note" id="work-status" role="status">
                 Tạo giọng mẫu để nghe câu mới bằng giọng đó.
               </p>
-              <div id="result" hidden>
-                <audio id="out-player" controls></audio>
-                <div class="result-meta">
-                  <span id="result-caption"></span><a id="download" download="bila-cvnss.wav">Tải WAV</a>
-                </div>
-              </div>
               <details>
                 <summary>Nghe kết quả đã tạo từ 3 giây giọng mẫu</summary>
                 <p class="note">“Hôm nay trời đẹp.” · Homy nay troik depr.</p>
