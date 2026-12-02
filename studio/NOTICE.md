@@ -14,3 +14,7 @@ https://github.com/xulytiengviet/kientrucvong/tree/7ddaa72696f0a032593f3d796bfac
 CVNSS4.0 do Trần Tư Bình và Kiều Trường Lâm xây dựng. Bộ chuyển đổi 5.0.0-audit-safe do Dai-Long Ngo-Hoàng (Long Ngo) cung cấp theo điều khoản riêng. Bản phát hành chỉ chứa bảng kết quả. Người có bản converter có thể truyền đường dẫn cục bộ cho scripts/compile-lexicon.mjs.
 
 ONNX Runtime Web của Microsoft sử dụng MIT. Xem licenses/ONNX-Runtime.txt và LICENSE ở thư mục gốc cho Apache-2.0. Các phần chuyển thể của Bila Studio sử dụng Apache-2.0. Giấy phép của từng thành phần được ghi ở trên.
+
+Tên, số thứ tự, nhãn nam/nữ và mã Android của năm giọng Google tiếng Việt được đối chiếu với danh mục Readium Speech của Readium Foundation (BSD-3-Clause). Giấy phép đi kèm trong licenses/Readium-BSD.txt và data/Readium-BSD.txt của bản web. Chrome hoặc hệ điều hành cung cấp bộ tổng hợp cho giọng đã chọn.
+
+https://github.com/readium/speech/blob/98e6eb4148e15efb82a41d55d1317c3b607be42b/json/vi.json

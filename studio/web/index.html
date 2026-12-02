@@ -132,14 +132,41 @@ Xin chào, tôi đang thử giọng nói tiếng Việt.</textarea
           </div>
           <div class="play-grid">
             <div class="voice-picker">
-              <label for="voices">Giọng đọc có sẵn</label
-              ><select id="voices">
+              <div class="voice-heading">
+                <label for="voices">Giọng đọc có sẵn</label>
+                <button class="linklike" id="refresh-voices" type="button">Cập nhật danh sách</button>
+              </div>
+              <select id="voices" aria-describedby="voice-count">
                 <option>Đang lấy danh sách giọng…</option>
               </select>
+              <p id="voice-count" class="note" role="status"></p>
               <button class="secondary" id="system-play" aria-controls="playback-output" disabled>
                 Đọc bằng giọng trình duyệt
               </button>
+              <button class="linklike" id="preview-voice" aria-controls="playback-output" hidden>
+                Nghe thử giọng
+              </button>
               <p id="os-note" class="note"></p>
+              <details class="chrome-voices">
+                <summary>Giọng tiếng Việt trong Chế độ đọc Chrome</summary>
+                <p class="note">
+                  Chrome có thể cung cấp thêm giọng trong Chế độ đọc. Mở bản đọc bên dưới. Trong Chrome
+                  trên máy tính, nhấp chuột phải vào đoạn văn rồi chọn
+                  <strong>Mở trong chế độ đọc</strong>. Vào
+                  <strong>Cài đặt → Chọn giọng nói → Ngôn ngữ</strong>, bật
+                  <strong>Tiếng Việt</strong> rồi chọn hoặc nghe thử giọng.
+                </p>
+                <button class="secondary" id="open-reader" type="button" disabled>
+                  Mở bản đọc tiếng Việt
+                </button>
+                <a
+                  href="https://support.google.com/chrome/answer/14218344?hl=vi&amp;co=GENIE.Platform%3DDesktop"
+                  target="_blank"
+                  rel="noopener"
+                  >Hướng dẫn của Google</a
+                >
+                <p class="note" id="reader-status" role="status"></p>
+              </details>
             </div>
             <section class="output-player" id="playback-output" aria-labelledby="player-title">
               <h3 id="player-title">Trình phát giọng đọc</h3>

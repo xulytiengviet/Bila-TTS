@@ -29,12 +29,14 @@ function assetURL(name, content) {
   const version = createHash('sha256').update(content).digest('hex').slice(0, 16);
   return './' + name + '?v=' + version;
 }
-const [html, css, app, speech] = await Promise.all(
-  ['index.html', 'studio.css', 'app.js', 'speech-player.js'].map((file) =>
-    readFile('web/' + file, 'utf8'),
-  ),
+const [html, css, app] = await Promise.all(
+  ['index.html', 'studio.css', 'app.js'].map((file) => readFile('web/' + file, 'utf8')),
 );
-const entry = app.replace("'./speech-player.js'", "'" + assetURL('speech-player.js', speech) + "'");
+let entry = app;
+for (const file of ['speech-player.js', 'voice-list.js', 'reader.html']) {
+  const content = await readFile('web/' + file, 'utf8');
+  entry = entry.replace("'./" + file + "'", "'" + assetURL(file, content) + "'");
+}
 await writeFile('dist/app.js', entry);
 await writeFile(
   'dist/index.html',
@@ -72,6 +74,7 @@ await cp('NOTICE.md', 'dist/NOTICE.txt');
 await cp('node_modules/onnxruntime-web/README.md', 'dist/runtime/onnxruntime-readme.txt');
 await cp('licenses/ONNX-Runtime.txt', 'dist/runtime/LICENSE.txt');
 await cp('licenses/B27-MIT.txt', 'dist/data/B27-MIT.txt');
+await cp('licenses/Readium-BSD.txt', 'dist/data/Readium-BSD.txt');
 // Reuse a short, source-controlled public test clip for the live enrollment button.
 await cp('../examples/audio_ref/example_4.wav', 'dist/data/reference.wav');
 await writeFile('dist/.nojekyll', '');

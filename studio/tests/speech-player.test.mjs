@@ -14,6 +14,8 @@ test('published playback loads the matching entry module, interface styles and s
     ['app.js', html],
     ['studio.css', html],
     ['speech-player.js', app],
+    ['voice-list.js', app],
+    ['reader.html', app],
   ]) {
     const bytes = await readFile(new URL(file, dist));
     const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);

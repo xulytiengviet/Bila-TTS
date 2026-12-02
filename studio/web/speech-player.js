@@ -17,7 +17,7 @@ export function createSpeechPlayer(synth, Utterance, onChange) {
     position = null;
     const utterance = new Utterance(clip.text);
     utterance.voice = clip.voice;
-    utterance.lang = clip.voice.lang;
+    utterance.lang = clip.voice.lang.replaceAll('_', '-');
     active = utterance;
     const current = (callback) => (event) => {
       if (active === utterance) callback(event);

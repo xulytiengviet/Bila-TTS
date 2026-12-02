@@ -2,6 +2,7 @@ import { encodeText, inspectText, lexicon, ringEncode, trits } from './language.
 import { decodeFile, prepareReference, startCapture, wavBlob } from './audio.js';
 import { response } from './assets.js';
 import { createSpeechPlayer } from './speech-player.js';
+import { listVoices } from './voice-list.js';
 const $ = (id) => document.getElementById(id);
 const set = (id, text) => {
   $(id).textContent = text;
@@ -12,7 +13,8 @@ let lex,
   variants = [],
   plan,
   encodedUnknown = [],
-  voices = [],
+  voiceList,
+  preferredVoice = '',
   presets = [];
 let worker,
   recording,
@@ -34,6 +36,7 @@ let peakList = [],
   oracleFailed = false;
 const format = (s) => s.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' s';
 const presetSelected = () => $('voices').value.startsWith('nano:');
+const selectedVoice = () => voiceList?.available.get($('voices').value);
 const status = (text) => set('work-status', text);
 const outputPlayer = $('out-player');
 function playbackStatus(message) {
@@ -111,7 +114,14 @@ function controls() {
   $('file-button').disabled = $('demo-ref').disabled = busy || capturing;
   $('copy').disabled = !hasInput;
   $('system-play').disabled =
-    !hasInput || busy || !!recognizer || capturing || (presetSelected() ? !neuralOK : !voices.length);
+    !hasInput ||
+    busy ||
+    !!recognizer ||
+    capturing ||
+    (presetSelected() ? !neuralOK : !selectedVoice()?.voice);
+  $('preview-voice').hidden = !selectedVoice()?.voice;
+  $('preview-voice').disabled = busy || !!recognizer || capturing;
+  $('open-reader').disabled = !hasInput || capturing || !!recognizer || busy;
   $('dictate').disabled =
     !lex || !(window.SpeechRecognition || window.webkitSpeechRecognition) || busy || capturing;
   $('forget').hidden = !reference || busy || capturing;
@@ -369,33 +379,32 @@ $('dictate').onclick = () => {
   }
   controls();
 };
-function updateVoices() {
-  const select = $('voices'),
-    old = select.value;
-  voices = (window.speechSynthesis?.getVoices() || []).sort(
-    (a, b) =>
-      Number(/^vi/i.test(b.lang)) - Number(/^vi/i.test(a.lang)) || Number(b.default) - Number(a.default),
-  );
+function updateVoices(manual = false) {
+  const select = $('voices');
+  voiceList = listVoices(window.speechSynthesis?.getVoices() || [], presets, preferredVoice);
   select.replaceChildren();
-  const group = (title, items) => {
-    if (!items.length) return;
+  for (const { title, options } of voiceList.groups) {
+    if (!options.length) continue;
     const g = document.createElement('optgroup');
     g.label = title;
-    for (const [label, value] of items) g.append(new Option(label, value));
+    for (const row of options) {
+      const option = new Option(row.label, row.value);
+      option.disabled = !!row.disabled;
+      if (row.voice) option.title = row.voice.name;
+      g.append(option);
+    }
     select.append(g);
-  };
-  group(
-    'Hệ điều hành / trình duyệt',
-    voices.map((v) => [v.name + ' · ' + v.lang, 'os:' + v.voiceURI]),
-  );
-  group(
-    'VieNeu Nano · giọng có sẵn',
-    presets.map((v) => [v.name + ' · VieNeu', 'nano:' + v.file]),
-  );
-  if (!select.options.length) select.add(new Option('Thiết bị chưa cung cấp giọng đọc', ''));
-  else if (old && [...select.options].some((o) => o.value === old)) select.value = old;
-  else if (!voices.length && presets.length)
-    select.value = 'nano:' + (presets.find((v) => v.default) || presets[0]).file;
+  }
+  if (!voiceList.available.size) select.add(new Option('Chưa có giọng dùng được trên trang', ''));
+  select.value = voiceList.selected;
+  const count = voiceList.viCount
+    ? 'Trình duyệt cung cấp ' +
+      voiceList.viCount +
+      ' giọng tiếng Việt cho trang này, trong đó có ' +
+      voiceList.googleCount +
+      ' giọng Google.'
+    : 'Trình duyệt chưa cung cấp giọng tiếng Việt cho trang này.';
+  set('voice-count', (manual ? 'Đã cập nhật. ' : '') + count);
   explainVoice();
   controls();
 }
@@ -404,33 +413,65 @@ function explainVoice() {
   set(
     'os-note',
     presetSelected()
-      ? (voices.length ? '' : 'Thiết bị chưa cung cấp giọng hệ thống. ') +
-          'Giọng VieNeu dùng trọng số tải lần đầu và xuất được WAV.'
-      : voices.length
-        ? 'Giọng hệ thống dùng bộ đọc của thiết bị.'
-        : 'Đang kiểm tra danh sách giọng.',
+      ? 'Giọng VieNeu dùng trọng số tải lần đầu và xuất được WAV.'
+      : selectedVoice()?.voice
+        ? 'Dùng bộ đọc của trình duyệt. Chọn Nghe thử để so sánh giọng.'
+        : '',
   );
 }
 $('voices').onchange = () => {
+  preferredVoice = $('voices').value;
   speech.stop();
   explainVoice();
   controls();
 };
-if (window.speechSynthesis) window.speechSynthesis.addEventListener('voiceschanged', updateVoices);
+window.speechSynthesis?.addEventListener('voiceschanged', () => updateVoices());
+window.addEventListener('focus', () => updateVoices());
+$('refresh-voices').onclick = () => updateVoices(true);
 updateVoices();
+function browserText() {
+  return mode === 'vi' && encodedUnknown.length ? $('source').value : plan?.decoded || '';
+}
+function speakSelected(text) {
+  const row = selectedVoice();
+  if (!row?.voice || !text.trim()) return;
+  preferredVoice = row.value;
+  stopPlayback();
+  clearWav();
+  showOutput('system', row.label, text);
+  speech.read(text, row.voice);
+}
+$('preview-voice').onclick = () =>
+  speakSelected('Xin chào. Bạn đang nghe thử giọng đọc của trình duyệt.');
 $('system-play').onclick = () => {
+  preferredVoice = $('voices').value;
   if (presetSelected()) {
     runSynthesis($('voices').value.slice(5));
     return;
   }
   refresh(false);
-  const text = mode === 'vi' && encodedUnknown.length ? $('source').value : plan.decoded;
-  const voice = voices.find((v) => 'os:' + v.voiceURI === $('voices').value);
-  if (!voice || !text.trim()) return;
-  stopPlayback();
-  clearWav();
-  showOutput('system', voice.name + ' · ' + voice.lang, text);
-  speech.read(text, voice);
+  speakSelected(browserText());
+};
+$('open-reader').onclick = () => {
+  refresh(false);
+  const text = browserText().trim();
+  if (!text) return;
+  const page = window.open('', '_blank');
+  if (!page) {
+    set('reader-status', 'Cho phép mở thẻ mới để xem bản đọc.');
+    return;
+  }
+  try {
+    // Set the new tab's own session data before navigating to the same-origin article.
+    page.sessionStorage.setItem('bila.reader.vi', text);
+    page.opener = null;
+    page.location.replace(new URL('./reader.html', import.meta.url).href);
+    stopPlayback();
+    set('reader-status', 'Đã mở văn bản tiếng Việt trong thẻ mới.');
+  } catch {
+    page.close();
+    set('reader-status', 'Chưa mở được bản đọc. Hãy cho phép trang dùng bộ nhớ phiên.');
+  }
 };
 function dropWorker() {
   worker?.terminate();
