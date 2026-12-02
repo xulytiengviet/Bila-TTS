@@ -1,7 +1,7 @@
 import { encodeText, inspectText, lexicon, ringEncode, trits } from './language.js';
 import { decodeFile, prepareReference, startCapture, wavBlob } from './audio.js';
 import { response } from './assets.js';
-import { createSpeechPlayer } from './speech-player.js';
+import { createSpeechPlayer } from './speech-player.js?v=edd3017d3aa509c0';
 const $ = (id) => document.getElementById(id);
 const set = (id, text) => {
   $(id).textContent = text;
